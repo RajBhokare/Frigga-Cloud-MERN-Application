@@ -30,6 +30,7 @@ export default function AuthPage() {
   };
 
   const fillDemo = () => {
+    setMode('login');
     setEmail('demo@pulsewatch.dev');
     setPassword('Demo@1234');
     setError('');
