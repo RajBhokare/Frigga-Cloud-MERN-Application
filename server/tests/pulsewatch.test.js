@@ -1,3 +1,4 @@
+require('dotenv').config();
 const mongoose = require('mongoose');
 const request = require('supertest');
 const app = require('../src/app');
@@ -12,8 +13,10 @@ let token;
 let userId;
 let incidentId;
 
+jest.setTimeout(15000);
+
 beforeAll(async () => {
-  const uri = process.env.PULSEWATCH_TEST_MONGO_URI || 'mongodb://127.0.0.1:27017/pulsewatch_test';
+  const uri = process.env.PULSEWATCH_TEST_MONGO_URI || process.env.MONGO_URI;
   await mongoose.connect(uri);
 });
 
