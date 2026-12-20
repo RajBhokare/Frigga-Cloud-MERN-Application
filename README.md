@@ -177,6 +177,9 @@ PulseWatch was developed with Frigga's CodeZero VS Code extension as an AI-assis
 ### Edge cases addressed
 
 - **Missing `@vitejs/plugin-react` JSX transform (`Uncaught ReferenceError: React is not defined`):** Previously, Vite fell back to the classic JSX runtime without a React plugin config, crashing components that omit explicit `import React from 'react'`. Resolved by configuring `@vitejs/plugin-react` (`^4.7.0` in `client/package.json` `devDependencies`) inside `client/vite.config.js` with `defineConfig({ plugins: [react()] })`, then confirming `npm --prefix client run build` succeeds with zero errors and the app loads with zero console errors.
+- **Atlas integration test URI fallback:** Updated `server/tests/pulsewatch.test.js` to load `dotenv`, use `process.env.PULSEWATCH_TEST_MONGO_URI || process.env.MONGO_URI` (so tests run cleanly against MongoDB Atlas when configured in `server/.env`), and set `jest.setTimeout(15000)` to accommodate remote Atlas latency.
+- **Demo credential autofill from Create Account tab:** Updated `fillDemo` in `client/src/pages/AuthPage.jsx` to call `setMode('login')` so clicking **Fill Demo Credentials** always switches to the **Sign in** tab instead of attempting to re-register the seeded demo account.
+- **Inline SVG favicon:** Added an inline SVG favicon in `client/index.html` to eliminate browser `404` requests for `/favicon.ico`.
 - Trimmed empty incident titles, service names, or descriptions are rejected instead of being stored as blank strings.
 - Search text containing regular-expression operators is escaped, so it matches literal text rather than changing query behavior.
 - Malformed incident IDs return `400`; valid but missing IDs return `404`.
@@ -185,7 +188,7 @@ PulseWatch was developed with Frigga's CodeZero VS Code extension as an AI-assis
 
 - `npm --prefix client run build`: passed (`dist/` built cleanly with zero errors).
 - `npm --prefix server test`: `2/2` suites, `11/11` tests passed.
-- End-to-end UI flow verified against `http://localhost:5173` and `http://localhost:5000`: zero console errors and zero uncaught exceptions; demo credential autofill & login, 4 KPI cards, 6 seeded incidents, status/severity/search filters and reset, Edit Incident modal with Root Cause Note, and inline status update + restore all passed.
+- End-to-end UI flow verified against `http://localhost:5173` and `http://localhost:5000`: zero console errors, zero uncaught exceptions, and zero HTTP/network errors; demo credential autofill (including auto-switching from **Create account** to **Sign in**) & login, 4 KPI cards, 6 seeded incidents, status/severity/search filters and reset, Edit Incident modal with Root Cause Note, and inline status update refreshing **Avg MTTR** (`3.5h` → `2.3h` on resolve of a temporary incident, restored to `3.5h` after cleanup) all passed.
 
 ## Known Limitations & Future Improvements
 
