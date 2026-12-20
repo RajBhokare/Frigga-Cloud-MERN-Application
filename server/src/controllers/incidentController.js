@@ -1,6 +1,35 @@
 const Incident = require('../models/Incident');
+const mongoose = require('mongoose');
 
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const validSeverities = ['Low', 'Medium', 'High', 'Critical'];
+const validStatuses = ['Open', 'Investigating', 'Resolved'];
+const requiredText = ['title', 'serviceName', 'description'];
+
+const validateIncidentInput = (body, isPatch = false) => {
+  body = body || {};
+  for (const field of requiredText) {
+    if ((!isPatch || Object.hasOwn(body, field)) && (typeof body[field] !== 'string' || !body[field].trim())) {
+      return `${field} is required`;
+    }
+  }
+  if (Object.hasOwn(body, 'severity') && !validSeverities.includes(body.severity)) {
+    return 'severity must be Low, Medium, High, or Critical';
+  }
+  if (Object.hasOwn(body, 'status') && !validStatuses.includes(body.status)) {
+    return 'status must be Open, Investigating, or Resolved';
+  }
+  if (Object.hasOwn(body, 'rootCauseNote') && typeof body.rootCauseNote !== 'string') {
+    return 'rootCauseNote must be a string';
+  }
+  return null;
+};
+
+const validateId = (id, res) => {
+  if (mongoose.Types.ObjectId.isValid(id)) return true;
+  res.status(400).json({ success: false, message: 'Invalid resource identifier' });
+  return false;
+};
 
 const listIncidents = async (req, res, next) => {
   try {
@@ -97,7 +126,11 @@ const getStats = async (_req, res, next) => {
 
 const createIncident = async (req, res, next) => {
   try {
-    const { title, serviceName, severity, status, description, rootCauseNote } = req.body;
+    const body = req.body || {};
+    const validationError = validateIncidentInput(body);
+    if (validationError) return res.status(400).json({ success: false, message: validationError });
+
+    const { title, serviceName, severity, status, description, rootCauseNote } = body;
     const incident = await Incident.create({
       title,
       serviceName,
@@ -116,6 +149,16 @@ const createIncident = async (req, res, next) => {
 
 const updateIncident = async (req, res, next) => {
   try {
+    if (!validateId(req.params.id, res)) return;
+    const body = req.body || {};
+    const allowedFields = ['title', 'serviceName', 'severity', 'status', 'description', 'rootCauseNote'];
+    const hasAllowedFields = allowedFields.some((field) => Object.hasOwn(body, field));
+    if (!hasAllowedFields) {
+      return res.status(400).json({ success: false, message: 'At least one incident field must be provided' });
+    }
+    const validationError = validateIncidentInput(body, true);
+    if (validationError) return res.status(400).json({ success: false, message: validationError });
+
     const incident = await Incident.findById(req.params.id);
     if (!incident) {
       return res.status(404).json({ success: false, message: 'Incident not found' });
@@ -124,7 +167,7 @@ const updateIncident = async (req, res, next) => {
     const previousStatus = incident.status;
     const fields = ['title', 'serviceName', 'severity', 'status', 'description', 'rootCauseNote'];
     for (const field of fields) {
-      if (Object.hasOwn(req.body, field)) incident[field] = req.body[field];
+      if (Object.hasOwn(body, field)) incident[field] = body[field];
     }
 
     if (previousStatus !== 'Resolved' && incident.status === 'Resolved' && !incident.resolvedAt) {
@@ -142,6 +185,7 @@ const updateIncident = async (req, res, next) => {
 
 const deleteIncident = async (req, res, next) => {
   try {
+    if (!validateId(req.params.id, res)) return;
     const incident = await Incident.findByIdAndDelete(req.params.id);
     if (!incident) {
       return res.status(404).json({ success: false, message: 'Incident not found' });

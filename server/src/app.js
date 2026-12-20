@@ -6,6 +6,7 @@ const incidentRoutes = require('./routes/incidentRoutes');
 
 const app = express();
 
+app.disable('x-powered-by');
 app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173' }));
 app.use(express.json());
 
