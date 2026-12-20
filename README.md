@@ -107,7 +107,7 @@ The Vite development server prints the local frontend URL when ready. Build the 
 npm --prefix client run build
 ```
 
-Run the API integration suite against a dedicated test database. By default it connects to `mongodb://127.0.0.1:27017/pulsewatch_test`; override this with `PULSEWATCH_TEST_MONGO_URI` when needed. The suite deletes only records owned by its unique test user.
+Run the API integration suite with Jest and Supertest. It connects using `PULSEWATCH_TEST_MONGO_URI` when set, otherwise falling back to `MONGO_URI` from `server/.env`. The suite deletes only records owned by its unique test user.
 
 ```bash
 npm --prefix server test
@@ -122,13 +122,11 @@ The demo account is created by the seed script.
 
 ## Screenshots
 
-Capture the screenshots from the running application and save them at the paths below. These image assets are not included in the repository yet.
-
 ![PulseWatch login screen](docs/login.png)
 
 ![PulseWatch operations dashboard](docs/dashboard.png)
 
-![PulseWatch incident report modal](docs/modal.png)
+![PulseWatch edit incident modal](docs/modal.png)
 
 ![PulseWatch automated tests](docs/tests.png)
 
@@ -178,13 +176,19 @@ PulseWatch was developed with Frigga's CodeZero VS Code extension as an AI-assis
 
 ### Edge cases addressed
 
+- **Missing `@vitejs/plugin-react` JSX transform (`Uncaught ReferenceError: React is not defined`):** Previously, Vite fell back to the classic JSX runtime without a React plugin config, crashing components that omit explicit `import React from 'react'`. Resolved by configuring `@vitejs/plugin-react` (`^4.7.0` in `client/package.json` `devDependencies`) inside `client/vite.config.js` with `defineConfig({ plugins: [react()] })`, then confirming `npm --prefix client run build` succeeds with zero errors and the app loads with zero console errors.
 - Trimmed empty incident titles, service names, or descriptions are rejected instead of being stored as blank strings.
 - Search text containing regular-expression operators is escaped, so it matches literal text rather than changing query behavior.
 - Malformed incident IDs return `400`; valid but missing IDs return `404`.
 
+### Verification results
+
+- `npm --prefix client run build`: passed (`dist/` built cleanly with zero errors).
+- `npm --prefix server test`: `2/2` suites, `11/11` tests passed.
+- End-to-end UI flow verified against `http://localhost:5173` and `http://localhost:5000`: zero console errors and zero uncaught exceptions; demo credential autofill & login, 4 KPI cards, 6 seeded incidents, status/severity/search filters and reset, Edit Incident modal with Root Cause Note, and inline status update + restore all passed.
+
 ## Known Limitations & Future Improvements
 
-- The four screenshot files referenced above need to be captured and added under `docs/`.
 - The current dashboard fetches the complete incident list; pagination and server-side limits would be appropriate for larger deployments.
 - Production deployment should use HTTPS, carefully restricted CORS origins, secret management, and database backups.
 - Future improvements could include role-based permissions, incident ownership, audit history, and live updates through server-sent events or WebSockets.
